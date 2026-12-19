@@ -1,0 +1,61 @@
+{
+ "voice": "em_alex",
+ "speed": 1.12,
+ "vo": [
+  {
+   "t": 0.35,
+   "text": "En esta arena, todos tienen un movimiento especial."
+  },
+  {
+   "t": 3.75,
+   "text": "Todos... menos yo."
+  },
+  {
+   "t": 6.55,
+   "text": "Hasta que el campeón me dio un puñetazo..."
+  },
+  {
+   "t": 10.7,
+   "text": "...y subí de nivel."
+  },
+  {
+   "t": 13.8,
+   "text": "Cada golpe me hacía más fuerte."
+  },
+  {
+   "t": 18.1,
+   "text": "Y para ganar, solo necesité un dedo."
+  },
+  {
+   "t": 21.9,
+   "text": "¿Y tú? ¿Qué poder tendrías? ¡Coméntalo!"
+  }
+ ],
+ "out": "../videos/2026-12-19-nivel-uno.mp4",
+ "duration": 25.4,
+ "scenes": {
+  "s1": 0,
+  "s2": 3.6,
+  "s3": 6.4,
+  "s4": 10.0,
+  "s5": 13.6,
+  "s6": 18.0,
+  "s7": 21.6
+ },
+ "hits": [
+  14.3,
+  15.3,
+  16.1,
+  16.7
+ ],
+ "keywords": [
+  "especial",
+  "yo",
+  "campeón",
+  "puñetazo",
+  "nivel",
+  "fuerte",
+  "dedo",
+  "coméntalo"
+ ]
+}
