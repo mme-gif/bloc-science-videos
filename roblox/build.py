@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Short Roblox-style "Nivel 1": story.json -> ../videos/<out>.mp4
+"""Shorts Roblox-style: <story>.json -> ../videos/<out>.mp4
     python3 build.py story.json [--snap 1,5,9]      (make_vo.py story.json first)
 """
 import json, os, re, shutil, subprocess, sys
@@ -7,7 +7,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 KIT = Path(os.environ.get("ANIM_KIT", "/root/.claude/plugins/synced/8a7fa76d-26d4-44e7-bf7d-a3eb1a60dfe4_8621fb5e-c580-4a6a-8eaf-02e717c6621e/animation-skills/kit"))
 story = json.load(open(sys.argv[1]))
-durs = json.load(open(HERE / "vo/durations.json"))
+NAME = Path(sys.argv[1]).stem
+durs = json.load(open(HERE / "vo" / NAME / "durations.json"))
 KEY = {w.lower() for w in story.get("keywords", [])}
 
 # word-by-word captions spread over each line by letter count
@@ -24,10 +25,11 @@ for i, (L, d) in enumerate(zip(story["vo"], durs)):
         hi = clean.strip("¿?¡!").lower() in KEY
         words.append({"w": clean.upper() if hi else clean.lower(), "t0": round(t0, 3), "t1": round(t1, 3), "hi": hi})
 
-spec = {"scenes": story["scenes"], "hits": story["hits"], "words": words, "oof": story.get("oof", "oof")}
-work = HERE / ".work"; shutil.rmtree(work, ignore_errors=True); (work / "vendor/three/addons").mkdir(parents=True)
+spec = {k: v for k, v in story.items() if k not in ("vo", "sfx")}
+spec.update(words=words, oof=story.get("oof", "oof"))
+work = HERE / ".work" / NAME; shutil.rmtree(work, ignore_errors=True); (work / "vendor/three/addons").mkdir(parents=True)
 head = (HERE / "kit_head.html").read_text()
-html = head + (HERE / "scene.js").read_text() + "\n</script>\n</div>\n</body></html>\n"
+html = head + (HERE / story.get("scene", "scene.js")).read_text() + "\n</script>\n</div>\n</body></html>\n"
 html = html.replace("__SPEC__", json.dumps(spec, ensure_ascii=False)).replace("__DURATION__", f"{story['duration']:.3f}")
 (work / "index.html").write_text(html)
 shutil.copytree(KIT / "fonts", work / "fonts")
@@ -38,10 +40,10 @@ for rel in ["environments/RoomEnvironment.js", "geometries/RoundedBoxGeometry.js
 env = dict(os.environ, NODE_PATH=str(KIT / "node_modules"))
 render = ["node", str(HERE / "render.mjs"), str(work), "30", str(story["duration"])]
 if "--snap" in sys.argv:
-    subprocess.run(render + [str(HERE / ".snaps"), "--snap", sys.argv[sys.argv.index("--snap") + 1]], check=True, env=env); sys.exit()
-silent = HERE / ".work/silent.mp4"
+    subprocess.run(render + [str(HERE / ".snaps" / NAME), "--snap", sys.argv[sys.argv.index("--snap") + 1]], check=True, env=env); sys.exit()
+silent = work / "silent.mp4"
 subprocess.run(render + [str(silent)], check=True, env=env)
-subprocess.run([sys.executable, str(HERE / "make_audio.py"), sys.argv[1], str(HERE / ".work/mix.wav")], check=True)
+subprocess.run([sys.executable, str(HERE / "make_audio.py"), sys.argv[1], str(work / "mix.wav")], check=True)
 out = (HERE / story["out"]).resolve()
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(silent), "-i", str(HERE / ".work/mix.wav"), "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", str(out)], check=True)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(silent), "-i", str(work / "mix.wav"), "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", str(out)], check=True)
 print("done:", out)

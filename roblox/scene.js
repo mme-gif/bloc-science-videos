@@ -162,7 +162,7 @@ function wordCap(text, { t0, t1, y = 1330, size = 128, color = '#ffffff' }) {
   return (t) => { const a = t - t0, on = a >= 0 && t < t1, s = a < .07 ? lerp(1.35, .94, a / .07) : 1 + .06 * wobble(a - .07, 30, 9);
     for (const [e, o] of [[sh, size * .08], [tx, 0]]) { e.style.display = on ? '' : 'none'; e.setAttribute('transform', `translate(540 ${(y + o).toFixed(1)}) scale(${s.toFixed(3)}) translate(0 ${(size * .35).toFixed(1)})`); } };
 }
-const words = (SPEC.words || []).map((w) => { const big = w.hi; const n = w.w.length; return wordCap(w.w, { t0: w.t0, t1: w.t1, color: big ? '#ffd23a' : '#ffffff', size: big ? Math.min(150, 1700 / Math.max(4, n)) : Math.min(124, 1500 / Math.max(4, n)) }); });
+const words = (SPEC.words || []).map((w) => { const big = w.hi; const n = w.w.length; return wordCap(w.w, { t0: w.t0, t1: w.t1, color: big ? '#ffd23a' : '#ffffff', size: big ? Math.min(150, 1150 / Math.max(4, n)) : Math.min(124, 1400 / Math.max(4, n)) }); });
 const oof = caption(SPEC.oof || 'oof', { t0: T_POP + .12, t1: T_POP + 1.6, x: 0, y: 0, size: 96, tilt: 8, hit: 1.7 });
 
 // ---------------------------------------------------------------- motion

@@ -5,7 +5,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 story = json.load(open(sys.argv[1])); out = sys.argv[2]
 SR = 48000; N = int(story["duration"] * SR) + SR
-S = story["scenes"]; HITS = story["hits"]; T_PUNCH = S["s3"] + 2.3; T_POKE = S["s6"] + 1.75; T_POP = T_POKE + .12
+NAME = Path(sys.argv[1]).stem
+S = story["scenes"]; HITS = story.get("hits", []); T_PUNCH = S["s3"] + 2.3; T_POKE = S["s6"] + 1.75; T_POP = T_POKE + .12
 rng = np.random.default_rng(1)
 mix = np.zeros(N); voice = np.zeros(N)
 def at(buf, t, x, g=1.0):
@@ -45,21 +46,38 @@ def crowd(d, g=1.0):
 # voice
 from math import gcd
 for i, L in enumerate(story["vo"]):
-    v, sr = sf.read(str(HERE / f"vo/line_{i}.wav"))
+    v, sr = sf.read(str(HERE / "vo" / NAME / f"line_{i}.wav"))
     if v.ndim > 1: v = v.mean(1)
     # resample 24k -> 48k (linear)
     x = np.interp(np.arange(int(len(v) * SR / sr)) * sr / SR, np.arange(len(v)), v)
     at(voice, L["t"], x, 1.0)
+def boing(h=1.0):
+    d = .32; t = tt(d); f = 260 + 520 * h * (t / d) ** .7
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(d, .004, .12) * (1 + .3 * np.sin(2 * np.pi * 28 * t))
+def rumble(d=.9):
+    t = tt(d); n = lp(lp(rng.standard_normal(len(t)), .03), .05) * 8 * np.minimum(1, t / .01) * np.exp(-t / (d / 3))
+    th = thump(1.2); m = max(len(t), len(th)); y = np.zeros(m); y[:len(n)] += n; y[:len(th)] += th
+    return y
+def fall(d=.65):
+    t = tt(d); f = 1800 - 1300 * (t / d)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t / .05) * np.minimum(1, (d - t) / .03) * .6
+SFX = dict(whoosh=whoosh, thump=thump, chime=chime, pop=pop, crowd=crowd, fire=fire, boing=boing, rumble=rumble, fall=fall)
 # sfx
-for t0 in [S["s2"] + .25, S["s3"] + .35, S["s4"] + 1.0, S["s5"] + .3]: at(mix, t0 - .1, whoosh(.35), .2)
-at(mix, S["s3"] + .2, fire(1.6), .15)
-at(mix, T_PUNCH - .3, whoosh(.32), .35); at(mix, T_PUNCH, thump(1.3), .9); at(mix, T_PUNCH, crowd(1.0, 1.0), .2)
-at(mix, T_PUNCH + .7, thump(.6), .6)
-at(mix, S["s4"] + 1.0, chime(660), .55)
-for j, h in enumerate(HITS):
-    at(mix, h - .2, whoosh(.22), .2); at(mix, h, thump(.9), .75); at(mix, h + .05, chime(660 * 2 ** (j * 3 / 12), (0, 7, 12)), .4)
-at(mix, T_POKE, pop(), .5); at(mix, T_POP, thump(.7), .6); at(mix, T_POP + .05, chime(880, (0, 4, 7, 12, 16)), .3)
-at(mix, T_POP, crowd(1.8, 1.0), .25)
+if "sfx" in story:
+    for ev in story["sfx"]:
+        t0, kind, g, *args = ev
+        if kind == "chime" and args: args = [args[0], tuple(args[1])] if len(args) > 1 else args
+        at(mix, t0, SFX[kind](*args), g)
+else:
+  for t0 in [S["s2"] + .25, S["s3"] + .35, S["s4"] + 1.0, S["s5"] + .3]: at(mix, t0 - .1, whoosh(.35), .2)
+  at(mix, S["s3"] + .2, fire(1.6), .15)
+  at(mix, T_PUNCH - .3, whoosh(.32), .35); at(mix, T_PUNCH, thump(1.3), .9); at(mix, T_PUNCH, crowd(1.0, 1.0), .2)
+  at(mix, T_PUNCH + .7, thump(.6), .6)
+  at(mix, S["s4"] + 1.0, chime(660), .55)
+  for j, h in enumerate(HITS):
+      at(mix, h - .2, whoosh(.22), .2); at(mix, h, thump(.9), .75); at(mix, h + .05, chime(660 * 2 ** (j * 3 / 12), (0, 7, 12)), .4)
+  at(mix, T_POKE, pop(), .5); at(mix, T_POP, thump(.7), .6); at(mix, T_POP + .05, chime(880, (0, 4, 7, 12, 16)), .3)
+  at(mix, T_POP, crowd(1.8, 1.0), .25)
 # music: simple bouncy loop, 120 bpm
 bpm = 120; beat = 60 / bpm; music = np.zeros(N)
 roots = [55, 55 * 2 ** (5 / 12), 55 * 2 ** (3 / 12), 55 * 2 ** (7 / 12)]
