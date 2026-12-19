@@ -51,16 +51,15 @@ for i, L in enumerate(story["vo"]):
     x = np.interp(np.arange(int(len(v) * SR / sr)) * sr / SR, np.arange(len(v)), v)
     at(voice, L["t"], x, 1.0)
 # sfx
-at(mix, 0, crowd(story["duration"], .25))
-for t0 in [S["s2"] + .25, S["s3"] + .35, S["s4"] + 1.0, S["s5"] + .3]: at(mix, t0 - .1, whoosh(.35), .5)
-at(mix, S["s3"] + .2, fire(1.6), .6)
-at(mix, T_PUNCH - .3, whoosh(.32), .8); at(mix, T_PUNCH, thump(1.3), .9); at(mix, T_PUNCH, crowd(1.6, 1.2), .6)
+for t0 in [S["s2"] + .25, S["s3"] + .35, S["s4"] + 1.0, S["s5"] + .3]: at(mix, t0 - .1, whoosh(.35), .2)
+at(mix, S["s3"] + .2, fire(1.6), .15)
+at(mix, T_PUNCH - .3, whoosh(.32), .35); at(mix, T_PUNCH, thump(1.3), .9); at(mix, T_PUNCH, crowd(1.0, 1.0), .2)
 at(mix, T_PUNCH + .7, thump(.6), .6)
 at(mix, S["s4"] + 1.0, chime(660), .55)
 for j, h in enumerate(HITS):
-    at(mix, h - .2, whoosh(.22), .5); at(mix, h, thump(.9), .75); at(mix, h + .05, chime(660 * 2 ** (j * 3 / 12), (0, 7, 12)), .4)
+    at(mix, h - .2, whoosh(.22), .2); at(mix, h, thump(.9), .75); at(mix, h + .05, chime(660 * 2 ** (j * 3 / 12), (0, 7, 12)), .4)
 at(mix, T_POKE, pop(), .5); at(mix, T_POP, thump(.7), .6); at(mix, T_POP + .05, chime(880, (0, 4, 7, 12, 16)), .3)
-at(mix, T_POP, crowd(story["duration"] - T_POP, 2.2), .7)
+at(mix, T_POP, crowd(1.8, 1.0), .25)
 # music: simple bouncy loop, 120 bpm
 bpm = 120; beat = 60 / bpm; music = np.zeros(N)
 roots = [55, 55 * 2 ** (5 / 12), 55 * 2 ** (3 / 12), 55 * 2 ** (7 / 12)]
@@ -75,9 +74,9 @@ for b in range(nb):
         f = root * 4 * 2 ** (s / 12); tb = tt(.12); at(music, t0 + k * beat / 4, np.sin(2 * np.pi * f * tb) * env(.12, .002, .04), .12)
 music = lp(music, .5)
 # duck music + sfx under voice
-venv = np.convolve(np.abs(voice), np.ones(4800) / 4800, mode="same"); duck = 1 - .55 * np.clip(venv / (venv.max() * .3 + 1e-9), 0, 1)
+venv = np.convolve(np.abs(voice), np.ones(4800) / 4800, mode="same"); duck = 1 - .75 * np.clip(venv / (venv.max() * .3 + 1e-9), 0, 1)
 fade = np.minimum(1, np.minimum(np.arange(N) / (SR * .3), (story["duration"] * SR - np.arange(N)) / (SR * 1.2))).clip(0, 1)
-y = (voice * 1.0 + (mix * .55 + music * .5) * duck) * fade
+y = (voice * 1.6 + (mix * .5 + music * .35) * duck) * fade
 y = np.tanh(y / max(1e-6, np.percentile(np.abs(y), 99.9)) * .9) * .92
 y = y[: int(story["duration"] * SR)]
 sf.write(out, np.stack([y, y], 1), SR)
