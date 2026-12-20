@@ -95,7 +95,7 @@ for (const [x, y, z, s] of [[-8, 22, -6, 1.6], [5, 27, -4, 1.9], [-3, 33, -9, 2.
 
 // ---------------------------------------------------------------- timeline
 const HX = -2.2, CX = 2.8, HYAW = 58, CYAW = -58;
-const SLAMS = SPEC.slams;
+const SLAMS = SPEC.slams; const V0 = new THREE.Vector3(0, -50, 0);
 const JUMPS = [{ t0: 4.75, d: .45, h: 1.1 }, { t0: 5.35, d: .5, h: 1.4 },
   { t0: SLAMS[0] - .15, d: 1.1, h: 4 },
   { t0: SLAMS[1] - .15, d: .95, h: 5.5 }, { t0: SLAMS[2] - .15, d: 1.05, h: 7.5 }, { t0: SLAMS[3] - .15, d: 1.15, h: 10 }];
@@ -114,7 +114,7 @@ function makeEmbers(n, colors, seed, size = 1) {
 const FIRE = [new THREE.Color(2.2, .9, .1), new THREE.Color(2.0, .45, .05), new THREE.Color(2.4, 1.6, .4)];
 const ZAP = [new THREE.Color(.5, 1.4, 2.6), new THREE.Color(1.4, 2.0, 2.6), new THREE.Color(.3, .8, 2.4)];
 const VIO = [new THREE.Color(1.6, .6, 2.6), new THREE.Color(2.2, 1.4, 2.6)];
-const fxF = [makeEmbers(26, FIRE, 5), makeEmbers(26, FIRE, 6), makeEmbers(26, ZAP, 7), makeEmbers(26, ZAP, 8), makeEmbers(22, VIO, 9), makeEmbers(22, VIO, 10), makeEmbers(26, FIRE, 13), makeEmbers(26, FIRE, 14)];
+const fxF = [makeEmbers(30, FIRE, 5, .6), makeEmbers(30, FIRE, 6, .6), makeEmbers(30, ZAP, 7, .6), makeEmbers(30, ZAP, 8, .6), makeEmbers(26, VIO, 9, .6), makeEmbers(26, VIO, 10, .6), makeEmbers(30, FIRE, 13, .6), makeEmbers(30, FIRE, 14, .6)];
 const handPos = (K, side) => { K.root.updateMatrixWorld(true); return K['elbow' + side].localToWorld(new THREE.Vector3(0, -.85, 0)); };
 // shockwaves: glowing ring + dust ring, from the champion's fists
 const SL = SPEC.slams, WAVE_V = 15;
@@ -246,7 +246,7 @@ function shot(t) {
 }
 
 // ---------------------------------------------------------------- render
-function renderAt(t) {
+function renderOld(t, rt) {
   const a = act(t);
   const excite = t < S.s3 ? .35 : t < S.s6 ? .5 + .35 * smooth(S.s5, S.s6, t) : t > DROP ? 1 : .7;
   crowdAt(t, excite);
@@ -273,14 +273,122 @@ function renderAt(t) {
   // HUD
   const headTop = (K, s = 1) => { K.root.updateMatrixWorld(true); const p = K.head.localToWorld(new THREE.Vector3(0, 1.05 + .25 / s, 0)); return onScreen(camera, p.x, p.y, p.z); };
   const visible = (p) => p[0] > 90 && p[0] < 990 && p[1] > 240 && p[1] < 1700;
-  { const p = headTop(hero); tagHero(visible(p), p[0], p[1], 'LEVEL 3', 99); }
+  { const p = headTop(hero); tagHero(visible(p), p[0], p[1], t >= S.s7 ? 'LEVEL 83' : 'LEVEL 3', 99); }
   { const p = cOn ? headTop(champ, CS) : [0, 0]; tagChamp(cOn && visible(p) && !(t >= T_CUT6 && t < DROP + .06), p[0], p[1], 'LEVEL 80', 99); }
   FIGHTERS.forEach((f, i) => { const p = fOn ? headTop(f.K) : [0, 0]; tagF[i](fOn && visible(p) && t < S.s2, p[0], p[1], `LEVEL ${f.lvl}`, 99); });
   drawBanner(t);
-  words.forEach((f) => f(t));
+  words.forEach((f) => f(rt));
   const [ox, oy] = onScreen(camera, CX + .8, 6 + 2.5 * easeOut((a - DROP) / .5), 0); oof(t, clamp(ox, 200, 880), clamp(oy, 420, 1180));
 }
-const V0 = new THREE.Vector3(0, -50, 0);
+// ##################################################################################################
+// #  LONG CUT: the edit list (SPEC.edl) plays pieces of the original timeline ("old", story time)   #
+// #  and new scenes in between.                                                                    #
+// ##################################################################################################
+const EDL = SPEC.edl || [{ at: 0, len: 999, old: 0 }];
+const segAt = (t) => EDL.find((s) => t < s.at + s.len) || EDL[EDL.length - 1];
+const segOf = (name) => EDL.find((s) => s.name === name) || { at: -99, len: 0 };
+FACES.laugh = { eyes: 'happy', brow: -6, lift: 12, mouth: 'laugh' };
+FACES.tired = { eyes: 'shut', brow: -18, lift: 6, mouth: 'o' };
+const SWEAT = [new THREE.Color(1.2, 1.9, 2.6), new THREE.Color(.9, 1.6, 2.4)];
+const sweatFx = makeEmbers(14, SWEAT, 31, .55);
+const jaja = FIGHTERS.map((f, i) => caption(i % 2 ? 'JAJA' : 'JA JA', { t0: segOf('laugh').at + .35 + i * .3, t1: segOf('laugh').at + segOf('laugh').len, x: 0, y: 0, size: 64, tilt: i % 2 ? 8 : -8, hit: 1.6 }));
+const NB = (name, dt0, dt1, small, big, glyph, col) => ({ t0: segOf(name).at + dt0, t1: segOf(name).at + dt1, small, big, glyph, col });
+const NEWBAN = [
+  NB('train', .3, 4.8, 'ENTRENAMIENTO', 'days', '▲', '#ffd23a'),
+  NB('enter', .7, 4.0, 'EL CAMPEÓN', 'INVICTO', '♛', '#ffd23a'),
+  NB('tired', .4, 4.0, 'ENERGÍA DEL CAMPEÓN', 'energy', '◉', '#ff9a3a'),
+  NB('win', 1.0, 4.8, 'TÍTULO GANADO', 'CAMPEÓN', '♛', '#ffd23a'),
+];
+const SKY0 = new THREE.Color('#86c8ff'), SKY1 = new THREE.Color('#ffb48a');
+const crowdMeshes = [cBody, cHead, cHair, cArm];
+function quiet(t) {
+  champ.root.visible = false; champPieces.root.visible = false;
+  FIGHTERS.forEach((f) => { f.K.root.visible = false; });
+  for (const f of fxF) f(t, V0, 0); sweatFx(t, V0, 0);
+  waves.forEach(([m, d]) => { m.visible = d.visible = false; }); crack.visible = false; rocks(-99, 0); puffs(-99); shadowBlob.material.opacity = 0;
+  towers.forEach((g, i) => { g.userData.flag.rotation.y = .25 * Math.sin(t * 3 + i); });
+  scene.background.copy(SKY0); crowdMeshes.forEach((m) => { m.visible = true; }); stage.sun.color.set(0xfff2dc);
+}
+const faceTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) / D;
+function setCam(c) { camera.fov = c.fov; camera.updateProjectionMatrix(); camera.position.set(...c.p); camera.lookAt(...c.l); camera.rotateZ((c.roll || 0) * D); camera.updateMatrixWorld(); }
+function drawBanner2(t) {
+  const b = NEWBAN.find((q) => t >= q.t0 && t < q.t1); if (!b) return false;
+  const a = t - b.t0, out = b.t1 - t, k = back(clamp(a / .28)), sl = out < .18 ? (1 - out / .18) : 0;
+  let big = b.big, bump = 99;
+  if (big === 'days') { const n = Math.max(1, Math.round(100 * easeIn(clamp(a / 3.8)))); big = 'DÍA ' + n; }
+  if (big === 'energy') { const n = Math.max(0, Math.round(12 * (1 - clamp(a / 2.8)))); big = n + '%'; banBig.style.fill = n < 5 ? '#ff5a4a' : '#ffd23a'; } else banBig.style.fill = '#ffd23a';
+  ban.style.display = ''; banSmall.textContent = b.small; banGlyph.textContent = b.glyph; banGlyph.style.fill = b.col;
+  banBig.textContent = big; banBig.style.fontSize = '66px'; banSmall.style.fontSize = (b.small.length > 14 ? 30 : 36) + 'px';
+  ban.setAttribute('transform', `translate(${540 - 900 * sl} 340) scale(${(1.2 * (.6 + .4 * k)).toFixed(3)}) rotate(${(-2 * (1 - k)).toFixed(2)})`); return true;
+}
+function hudCommon(t, heroText, fTags = true) {
+  const headTop = (K, s = 1) => { K.root.updateMatrixWorld(true); const p = K.head.localToWorld(new THREE.Vector3(0, 1.05 + .25 / s, 0)); return onScreen(camera, p.x, p.y, p.z); };
+  const vis = (p) => p[0] > 90 && p[0] < 990 && p[1] > 240 && p[1] < 1700;
+  { const p = headTop(hero); tagHero(vis(p), p[0], p[1], heroText[0], heroText[1]); }
+  { const p = champ.root.visible ? headTop(champ, CS) : [0, 0]; tagChamp(champ.root.visible && vis(p), p[0], p[1], 'LEVEL 80', 99); }
+  FIGHTERS.forEach((f, i) => { const p = f.K.root.visible ? headTop(f.K) : [0, 0]; tagF[i](fTags && f.K.root.visible && vis(p), p[0], p[1], `LEVEL ${f.lvl}`, 99); });
+  if (!drawBanner2(t)) ban.style.display = 'none';
+  words.forEach((f) => f(t)); oof(-99, 0, 0);
+}
+function renderNew(name, l, t) {
+  quiet(t);
+  let heroText = ['LEVEL 3', 99], ex = .4, fTags = true;
+  if (name === 'laugh') {
+    pose(hero, { ...POSES.stand(t), x: 0, z: 2.5, yaw: 0, armL: [4, 4, 10], armR: [4, 4, 10], lean: 4, head: [4, 0, -5], face: l < .6 ? 'awkward' : 'worry' });
+    const OFF = [[-3.9, 1.2], [3.9, 1.6], [-2.4, -2.0], [2.6, -2.3]];
+    FIGHTERS.forEach((g, j) => { g.K.root.visible = true; const x = OFF[j][0], z = 2.5 + OFF[j][1], b = Math.abs(Math.sin(t * 11 + j * 1.7));
+      pose(g.K, { ...POSES.point(t, j), x, z, y: .25 * b, yaw: faceTo(x, z, 0, 2.5), lean: -8 + 10 * b, face: 'laugh', head: [-14 + 8 * b, 0, 6 * Math.sin(t * 9 + j)] }); });
+    const ang = lerp(-.35, .35, l / 4);
+    setCam({ p: [Math.sin(ang) * 13, 5.8, 2.5 + Math.cos(ang) * 13], l: [0, 4.0, 2.5], fov: 56, roll: 0 });
+    ex = .6; fTags = false;
+  } else if (name === 'train') {
+    // sunset, empty arena, jumps getting higher
+    scene.background.copy(SKY0).lerp(SKY1, .85); crowdMeshes.forEach((m) => { m.visible = false; }); stage.sun.color.set(0xffc49a);
+    const P = .8, i = Math.floor(l / P), a = (l - i * P) / P, h = 1 + i * 1.3, air = a > .12 && a < .92, k = (a - .12) / .8;
+    const y = air ? h * 4 * k * (1 - k) : 0;
+    const q = air ? { ...(h > 3 ? POSES.leap(k) : POSES.hop(k, 1)), face: 'focus' } : a <= .12 ? { ...POSES.crouch(), face: 'focus' } : { ...POSES.land(), face: 'focus' };
+    pose(hero, { ...q, x: 0, z: 0, y, yaw: 20, air });
+    shadowBlob.position.set(0, .05, 0); shadowBlob.scale.setScalar(y > .2 ? 1.4 : 1e-3); shadowBlob.material.opacity = y > .2 ? .25 : 0;
+    setCam({ p: [4.5, 4.2, 15], l: [0, 4.6 + .45 * y, 0], fov: 56, roll: -2 });
+    heroText = ['LEVEL 3', 99];
+  } else if (name === 'enter') {
+    const k = clamp(l / 2.8), z = lerp(-11, 0, k), ph = l * 9;
+    champ.root.visible = true; champ.root.scale.setScalar(CS);
+    const walk = { ...mix(POSES.stand(t), POSES.run(ph), .45), armL: [30 + 20 * Math.sin(ph), 30, 80], armR: [30 - 20 * Math.sin(ph), 30, 80], face: 'smug' };
+    const flex = { ...POSES.stand(t), armL: [150, 40, 110], armR: [150, 40, 110], lean: -6, face: 'grin', head: [-8, 0, 0] };
+    pose(champ, { ...mix(walk, flex, smooth(2.8, 3.2, l)), x: CX, z, yaw: lerp(0, CYAW, smooth(2.6, 3.2, l)) });
+    pose(hero, { ...POSES.stand(t), x: HX, z: 0, yaw: HYAW, armL: [40, 20, 60], armR: [40, 20, 60], lean: -6, face: 'worry' });
+    setCam(l < 2.8 ? { p: [CX - 1.2, 2.0, z + 9.5], l: [CX, 6.2, z], fov: 56, roll: -2 } : { p: [-.2, 4.6, 16], l: [.3, 4.6, 0], fov: 56, roll: 0 });
+    ex = .95;
+  } else if (name === 'tired') {
+    champ.root.visible = true; champ.root.scale.setScalar(CS);
+    const br = Math.sin(t * 9);
+    pose(champ, { x: CX, z: 0, yaw: CYAW, legL: [30, 8, 50], legR: [26, 8, 46], armL: [56, 14, 30], armR: [56, 14, 30], lean: 38 + 3 * br, head: [-30, 0, 0], sq: 1 + .03 * br, face: 'tired' });
+    champ.root.updateMatrixWorld(true); const hp = champ.head.localToWorld(new THREE.Vector3(.75, .3, .3)); sweatFx(t * .7, hp, 1, .4, -2.2);
+    const b = Math.abs(Math.sin(t * 6.5)), hy = 1.2 * b;
+    pose(hero, { ...(hy > .25 ? POSES.hop(.5 + .5 * Math.sin(t * 6.5), 1) : POSES.stand(t)), x: HX, z: 0, y: hy, yaw: HYAW, air: hy > .25, face: 'smug' });
+    setCam(l < 2.2 ? { p: [CX - 3.4, 4.4, 11.5], l: [CX - .2, 4.0, 0], fov: 54, roll: 2 } : { p: [-.4, 4.4, 15], l: [.2, 4.2, 0], fov: 56, roll: 0 });
+    ex = .7;
+  } else if (name === 'win') {
+    champPieces.root.visible = true; popPieces(champPieces, 4 + l, [CX + 1.2, -.2, -5], 0);
+    const n = l < .6 ? 3 : Math.round(lerp(3, 83, easeOut((l - .6) / .7))); heroText = ['LEVEL ' + n, l - .6];
+    pose(hero, { ...POSES.cheer(t), x: CX, z: 0, y: Math.abs(Math.sin(l * 6.5)) * .45, yaw: -14 + 8 * Math.sin(t * 1.3), face: 'happy' });
+    const OFF = [[-4.4, 2.5], [4.6, 2.2], [-3.2, -2.6], [3.6, -2.4]];
+    FIGHTERS.forEach((g, j) => { if (l < .5) return; g.K.root.visible = true; const x = CX + OFF[j][0], z = OFF[j][1]; pose(g.K, { ...POSES.cheer(t, j), x, z, y: Math.abs(Math.sin(t * 7 + j)) * .4, yaw: faceTo(x, z, CX, 0), face: 'happy' }); });
+    setCam({ p: [CX + lerp(1.5, .4, l / 4.8), lerp(4.4, 4.8, l / 4.8), lerp(14, 12, l / 4.8)], l: [CX, 4.6, 0], fov: 56, roll: 0 });
+    ex = 1; fTags = false;
+  }
+  crowdAt(t, ex);
+  stage.render();
+  hudCommon(t, heroText, fTags);
+  if (name === 'laugh') FIGHTERS.forEach((g, j) => { g.K.root.updateMatrixWorld(true); const p = g.K.head.localToWorld(new THREE.Vector3(0, 1.9, 0)), [x, y] = onScreen(camera, p.x, p.y, p.z); jaja[j](t, clamp(x, 160, 920), clamp(y, 380, 1200)); });
+  else jaja.forEach((f) => f(-99, 0, 0));
+}
+function renderAt(t) {
+  const s = segAt(t), l = t - s.at;
+  if ('old' in s) { jaja.forEach((f) => f(-99, 0, 0)); sweatFx(t, V0, 0); scene.background.copy(SKY0); crowdMeshes.forEach((m) => { m.visible = true; }); stage.sun.color.set(0xfff2dc); banBig.style.fill = '#ffd23a'; renderOld(s.old + l, t); } else renderNew(s.name, l, t);
+}
+
 window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
 window.renderAt = renderAt;
 renderAt(window.__hfThreeTime || 0);

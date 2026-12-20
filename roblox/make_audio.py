@@ -61,23 +61,36 @@ def rumble(d=.9):
 def fall(d=.65):
     t = tt(d); f = 1800 - 1300 * (t / d)
     return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t / .05) * np.minimum(1, (d - t) / .03) * .6
+EDL = story.get("edl")
+def real(tau):  # story time of the original cut -> time in the long cut (None if that moment is cut out)
+    if not EDL: return tau
+    for sg in EDL:
+        if "old" in sg and sg["old"] <= tau < sg["old"] + sg["len"]: return sg["at"] + tau - sg["old"]
+    return None
+def atS(buf, tau, x, g=1.0):
+    r = real(tau)
+    if r is not None: at(buf, r, x, g)
 SFX = dict(whoosh=whoosh, thump=thump, chime=chime, pop=pop, crowd=crowd, fire=fire, boing=boing, rumble=rumble, fall=fall)
 # sfx
 if "sfx" in story:
     for ev in story["sfx"]:
         t0, kind, g, *args = ev
         if kind == "chime" and args: args = [args[0], tuple(args[1])] if len(args) > 1 else args
-        at(mix, t0, SFX[kind](*args), g)
+        atS(mix, t0, SFX[kind](*args), g)
 else:
-  for t0 in [S["s2"] + .25, S["s3"] + .35, S["s4"] + 1.0, S["s5"] + .3]: at(mix, t0 - .1, whoosh(.35), .2)
-  at(mix, S["s3"] + .2, fire(1.6), .15)
-  at(mix, T_PUNCH - .3, whoosh(.32), .35); at(mix, T_PUNCH, thump(1.3), .9); at(mix, T_PUNCH, crowd(1.0, 1.0), .2)
-  at(mix, T_PUNCH + .7, thump(.6), .6)
-  at(mix, S["s4"] + 1.0, chime(660), .55)
+  for t0 in [S["s2"] + .25, S["s3"] + .35, S["s4"] + 1.0, S["s5"] + .3]: atS(mix, t0 - .1, whoosh(.35), .2)
+  atS(mix, S["s3"] + .2, fire(1.6), .15)
+  atS(mix, T_PUNCH - .3, whoosh(.32), .35); atS(mix, T_PUNCH, thump(1.3), .9); atS(mix, T_PUNCH, crowd(1.0, 1.0), .2)
+  atS(mix, T_PUNCH + .7, thump(.6), .6)
+  atS(mix, S["s4"] + 1.0, chime(660), .55)
   for j, h in enumerate(HITS):
-      at(mix, h - .2, whoosh(.22), .2); at(mix, h, thump(.9), .75); at(mix, h + .05, chime(660 * 2 ** (j * 3 / 12), (0, 7, 12)), .4)
-  at(mix, T_POKE, pop(), .5); at(mix, T_POP, thump(.7), .6); at(mix, T_POP + .05, chime(880, (0, 4, 7, 12, 16)), .3)
-  at(mix, T_POP, crowd(1.8, 1.0), .25)
+      atS(mix, h - .2, whoosh(.22), .2); atS(mix, h, thump(.9), .75); atS(mix, h + .05, chime(660 * 2 ** (j * 3 / 12), (0, 7, 12)), .4)
+  atS(mix, T_POKE, pop(), .5); atS(mix, T_POP, thump(.7), .6); atS(mix, T_POP + .05, chime(880, (0, 4, 7, 12, 16)), .3)
+  atS(mix, T_POP, crowd(1.8, 1.0), .25)
+for ev in story.get("sfx_new", []):
+    t0, kind, g, *args = ev
+    if kind == "chime" and len(args) > 1: args = [args[0], tuple(args[1])]
+    at(mix, t0, SFX[kind](*args), g)
 # music: simple bouncy loop, 120 bpm
 bpm = 120; beat = 60 / bpm; music = np.zeros(N)
 roots = [55, 55 * 2 ** (5 / 12), 55 * 2 ** (3 / 12), 55 * 2 ** (7 / 12)]

@@ -110,7 +110,7 @@ const ZAP = [new THREE.Color(.5, 1.4, 2.6), new THREE.Color(1.4, 2.0, 2.6), new 
 const VIO = [new THREE.Color(1.6, .6, 2.6), new THREE.Color(2.2, 1.4, 2.6)];
 const GOLD = [new THREE.Color(2.6, 2.0, .5), new THREE.Color(2.4, 1.5, .2), new THREE.Color(2.8, 2.5, 1.2)];
 const fxChampL = makeEmbers(34, FIRE, 3, .7), fxChampR = makeEmbers(34, FIRE, 4, .7);
-const fxF = [makeEmbers(26, FIRE, 5), makeEmbers(26, FIRE, 6), makeEmbers(26, ZAP, 7), makeEmbers(26, ZAP, 8), makeEmbers(22, VIO, 9), makeEmbers(22, VIO, 10)];
+const fxF = [makeEmbers(30, FIRE, 5, .6), makeEmbers(30, FIRE, 6, .6), makeEmbers(30, ZAP, 7, .6), makeEmbers(30, ZAP, 8, .6), makeEmbers(26, VIO, 9, .6), makeEmbers(26, VIO, 10, .6)];
 const aura = makeEmbers(70, GOLD, 11, .4), auraBurst = makeEmbers(50, GOLD, 12, .45);
 const fistGlow = [0, 1].map(() => { const m = new THREE.Mesh(ball(1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, .9, .15), transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(m); return m; });
 const groundGlowTex = paint(256, 256, (g) => { const s = g.createRadialGradient(128, 128, 0, 128, 128, 128); s.addColorStop(0, 'rgba(255,220,90,1)'); s.addColorStop(.5, 'rgba(255,170,40,.45)'); s.addColorStop(1, 'rgba(255,150,0,0)'); g.fillStyle = s; g.fillRect(0, 0, 256, 256); });
@@ -145,8 +145,8 @@ const BANNERS = [
   { t0: S.s4 + 1.0, t1: S.s5, small: 'MOVE LEARNED', big: 'SUBIR DE NIVEL', glyph: '▲', col: '#ffd23a' },
   { t0: S.s5 + .3, t1: S.s6, small: 'GOLPES RECIBIDOS', big: 'count', glyph: '✊', col: '#ffffff' },
 ];
-function drawBanner(t) {
-  const b = BANNERS.find((q) => t >= q.t0 && t < q.t1); ban.style.display = b ? '' : 'none'; if (!b) return;
+function drawBanner(t, LIST) {
+  const b = LIST.find((q) => t >= q.t0 && t < q.t1); ban.style.display = b ? '' : 'none'; if (!b) return;
   const a = t - b.t0, out = b.t1 - t, k = back(clamp(a / .28)), sl = out < .18 ? (1 - out / .18) : 0;
   banSmall.textContent = b.small; banGlyph.textContent = b.glyph; banGlyph.style.fill = b.col;
   let big = b.big, bump = 99; if (big === 'count') { const n = HITS.filter((h) => t >= h).length; big = String(n); const lh = HITS.filter((h) => t >= h).pop(); bump = lh ? t - lh : 99; }
@@ -258,13 +258,13 @@ function shot(t) {
 }
 
 // ---------------------------------------------------------------- render
-const V = new THREE.Vector3();
-function renderAt(t) {
+const V = new THREE.Vector3(), V0 = new THREE.Vector3(0, -50, 0);
+function renderOld(t, rt) {
   const excite = t < S.s3 ? .35 : t < S.s4 ? .7 : t < S.s6 ? .55 + .4 * smooth(HITS[2], HITS[3], t) : t > T_POP ? 1 : .6;
   crowdAt(t, excite);
   towers.forEach((g, i) => { g.userData.flag.rotation.y = .25 * Math.sin(t * 3 + i); });
   // people
-  pose(hero, heroPose(t));
+  pose(hero, heroPose(t)); placeCrownOnHero(t >= S.s7);
   const cOn = t >= S.s3 && t < T_POP; champ.root.visible = cOn;
   if (cOn) { pose(champ, champPose(t)); champ.root.scale.setScalar(CS); }
   popPieces(champPieces, t - T_POP, [CX - .4, -.2, 0], 0); if (t >= S.s7) champPieces.root.visible = false;
@@ -293,13 +293,122 @@ function renderAt(t) {
   // HUD
   const headTop = (K, s = 1) => { K.root.updateMatrixWorld(true); const p = K.head.localToWorld(new THREE.Vector3(0, 1.05 + .25 / s, 0)); return onScreen(camera, p.x, p.y, p.z); };
   const visible = (p) => p[0] > 90 && p[0] < 990 && p[1] > 240 && p[1] < 1700;
-  { const p = headTop(hero); const big = t >= S.s2 && t < S.s3 || (t >= S.s6 && t < T_POKE - .35); tagHero(visible(p) && t < S.s7 + 9, p[0], p[1] - (big ? 30 : 0), `LEVEL ${lvl}`, lvlPop); }
+  { const p = headTop(hero); const big = t >= S.s2 && t < S.s3 || (t >= S.s6 && t < T_POKE - .35); tagHero(visible(p) && t < S.s7 + 9, p[0], p[1] - (big ? 30 : 0) - (t >= S.s7 ? 70 : 0), `LEVEL ${lvl}`, lvlPop); }
   { const p = cOn ? headTop(champ, CS) : [0, 0]; tagChamp(cOn && visible(p), p[0], p[1], 'LEVEL 99', 99); }
   FIGHTERS.forEach((f, i) => { const p = fOn ? headTop(f.K) : [0, 0]; tagF[i](fOn && visible(p) && t < S.s2, p[0], p[1], `LEVEL ${f.lvl}`, 99); });
-  drawBanner(t);
-  words.forEach((f) => f(t));
+  drawBanner(t, BANNERS);
+  words.forEach((f) => f(rt));
   const [ox, oy] = onScreen(camera, CX - .4, 5 + 2.5 * easeOut((t - T_POP) / .5), 0); oof(t, clamp(ox, 200, 880), clamp(oy, 420, 1180));
 }
+// ##################################################################################################
+// #  LONG CUT: the edit list (SPEC.edl) plays pieces of the original timeline ("old", story time)   #
+// #  and new scenes in between. Old pieces render with renderOld(storyTime, realTime).             #
+// ##################################################################################################
+const EDL = SPEC.edl || [{ at: 0, len: 999, old: 0 }];
+const segAt = (t) => EDL.find((s) => t < s.at + s.len) || EDL[EDL.length - 1];
+const segOf = (name) => EDL.find((s) => s.name === name) || { at: -99, len: 0 };
+FACES.laugh = { eyes: 'happy', brow: -6, lift: 12, mouth: 'laugh' };
+const crownH = crown({ head: scene }); crownH.visible = false; crownH.scale.setScalar(1.15);            // the crown the hero ends up with (placed in world space)
+const SWEAT = [new THREE.Color(1.2, 1.9, 2.6), new THREE.Color(.9, 1.6, 2.4)];
+const sweatFx = makeEmbers(14, SWEAT, 31, .55);
+const jaja = FIGHTERS.map((f, i) => caption(i % 2 ? 'JAJA' : 'JA JA', { t0: segOf('laugh').at + .35 + i * .3, t1: segOf('laugh').at + segOf('laugh').len, x: 0, y: 0, size: 64, tilt: i % 2 ? 8 : -8, hit: 1.6 }));
+const NB = (name, dt0, dt1, small, big, glyph, col) => ({ t0: segOf(name).at + dt0, t1: segOf(name).at + dt1, small, big, glyph, col });
+const NEWBAN = [
+  NB('show', .15, 1.4, 'SPECIAL MOVE', 'LLAMARADA', '♨', '#ff9a3a'), NB('show', 1.5, 2.8, 'SPECIAL MOVE', 'RAYO', '✦', '#8fd8ff'), NB('show', 2.9, 4.2, 'SPECIAL MOVE', 'VÓRTICE', '◎', '#d79bff'),
+  NB('enter', .7, 4.0, 'EL CAMPEÓN', 'INVICTO', '♛', '#ffd23a'),
+  NB('crown', 1.3, 4.8, 'TÍTULO GANADO', 'CAMPEÓN', '♛', '#ffd23a'),
+];
+const _q = new THREE.Quaternion();
+function placeCrownOnHero(on, fly = 1, from = null) {
+  crownH.visible = on; if (!on) return;
+  hero.root.updateMatrixWorld(true); const p = hero.head.localToWorld(new THREE.Vector3(0, 1.32, 0)); hero.head.getWorldQuaternion(_q);
+  if (fly < 1 && from) { const k = easeOut(fly); crownH.position.set(lerp(from.x, p.x, k), lerp(from.y, p.y, k) + 6 * Math.sin(Math.PI * Math.min(1, fly)) * (1 - k * .3), lerp(from.z, p.z, k)); crownH.rotation.set(fly * 9, fly * 4, 0); }
+  else { crownH.position.copy(p); crownH.quaternion.copy(_q); }
+}
+function quiet(t) {                                                       // everything off; a new scene turns on what it needs
+  champ.root.visible = false; champPieces.root.visible = false; crownH.visible = false;
+  FIGHTERS.forEach((f) => { f.K.root.visible = false; });
+  for (const f of fxF) f(t, V0, 0); fxChampL(t, V0, 0); fxChampR(t, V0, 0); aura(t, V0, 0); auraBurst(t, V0, 0); sweatFx(t, V0, 0);
+  fistGlow.forEach((m) => { m.visible = false; }); fireLight.intensity = 0; heroLight.intensity = 0; gGlow.material.opacity = 0; puffs(-99);
+  towers.forEach((g, i) => { g.userData.flag.rotation.y = .25 * Math.sin(t * 3 + i); });
+}
+const fighterFx = (i) => FIGHTERS[i].fx === 'fire' ? [fxF[0], fxF[1]] : FIGHTERS[i].fx === 'zap' ? [fxF[2], fxF[3]] : [fxF[4], fxF[5]];
+const faceTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) / D;
+function setCam(c) { camera.fov = c.fov; camera.updateProjectionMatrix(); camera.position.set(...c.p); camera.lookAt(...c.l); camera.rotateZ((c.roll || 0) * D); camera.updateMatrixWorld(); }
+function hudCommon(t, heroText, heroOn = true, fTags = true) {
+  const headTop = (K, s = 1) => { K.root.updateMatrixWorld(true); const p = K.head.localToWorld(new THREE.Vector3(0, 1.05 + .25 / s, 0)); return onScreen(camera, p.x, p.y, p.z); };
+  const vis = (p) => p[0] > 90 && p[0] < 990 && p[1] > 240 && p[1] < 1700;
+  { const p = headTop(hero); tagHero(heroOn && hero.root.visible !== false && vis(p), p[0], p[1] - (crownH.visible ? 70 : 0), heroText, 99); }
+  { const p = champ.root.visible ? headTop(champ, CS) : [0, 0]; tagChamp(champ.root.visible && vis(p), p[0], p[1] - 40, 'LEVEL 99', 99); }
+  FIGHTERS.forEach((f, i) => { const p = f.K.root.visible ? headTop(f.K) : [0, 0]; tagF[i](fTags && f.K.root.visible && vis(p), p[0], p[1], `LEVEL ${f.lvl}`, 99); });
+  drawBanner(t, NEWBAN); words.forEach((f) => f(t)); oof(-99, 0, 0);
+  return headTop;
+}
+function renderNew(name, l, t) {
+  quiet(t);
+  let heroText = 'LEVEL 1', ex = .4;
+  if (name === 'show') {
+    const i = Math.min(2, Math.floor(l / 1.4)), a = l - i * 1.4, f = FIGHTERS[i];
+    pose(hero, { ...POSES.stand(t), x: 0, z: 2.5, yaw: 0, face: 'smile' });
+    FIGHTERS.forEach((g, j) => { g.K.root.visible = true; let q = fighterPose(g, j, t); if (j === i) { const k = smooth(.15, .45, a); q = mix(q, { ...q, armL: [92, 6, 0], armR: [92, 6, 0], lean: 14, legL: [30, 6, 10], legR: [-20, 6, 10], face: 'yell', head: [-6, 0, 0] }, k); } pose(g.K, q); });
+    FIGHTERS.forEach((g, j) => { if (!g.fx) return; const [L, R] = fighterFx(j), e = j === i ? smooth(.15, .45, a) : 0; L(t, handPos(g.K, 'L'), 1 + .15 * e, .4 + .9 * e, 1.2 + 2.2 * e); R(t, handPos(g.K, 'R'), 1 + .15 * e, .4 + .9 * e, 1.2 + 2.2 * e); });
+    const [fx, fz] = f.p, side = fx < 0 ? 1 : -1, z0 = 7.5 - .8 * a;
+    setCam({ p: [fx + side * 2.2, 4.0, fz + z0], l: [fx, 4.6, fz], fov: 52, roll: side * 2 });
+  } else if (name === 'laugh') {
+    pose(hero, { ...POSES.stand(t), x: 0, z: 2.5, yaw: 0, armL: [4, 4, 10], armR: [4, 4, 10], lean: 8, head: [16, 0, -5], face: l < .6 ? 'worry' : 'sad' });
+    const OFF = [[-3.9, 1.2], [3.9, 1.6], [-2.4, -2.0], [2.6, -2.3]];
+    FIGHTERS.forEach((g, j) => { g.K.root.visible = true; const x = OFF[j][0], z = 2.5 + OFF[j][1], b = Math.abs(Math.sin(t * 11 + j * 1.7));
+      pose(g.K, { ...POSES.point(t, j), x, z, y: .25 * b, yaw: faceTo(x, z, 0, 2.5), lean: -8 + 10 * b, face: 'laugh', head: [-14 + 8 * b, 0, 6 * Math.sin(t * 9 + j)] }); });
+    const ang = lerp(-.35, .35, l / 4);
+    setCam({ p: [Math.sin(ang) * 13, 5.8, 2.5 + Math.cos(ang) * 13], l: [0, 4.0, 2.5], fov: 56, roll: 0 });
+    ex = .6;
+  } else if (name === 'enter') {
+    const k = clamp(l / 2.8), z = lerp(-11, 0, k), ph = l * 9;
+    champ.root.visible = true; champ.root.scale.setScalar(CS);
+    const walk = { ...mix(POSES.stand(t), POSES.run(ph), .45), armL: [30 + 20 * Math.sin(ph), 30, 80], armR: [30 - 20 * Math.sin(ph), 30, 80], face: 'smug' };
+    const flex = { ...POSES.stand(t), armL: [150, 40, 110], armR: [150, 40, 110], lean: -6, face: 'grin', head: [-8, 0, 0] };
+    pose(champ, { ...mix(walk, flex, smooth(2.8, 3.2, l)), x: CX, z, yaw: lerp(0, CYAW, smooth(2.6, 3.2, l)) });
+    pose(hero, { ...POSES.stand(t), x: HX, z: 0, yaw: HYAW, armL: [40, 20, 60], armR: [40, 20, 60], lean: -6, face: 'scared' });
+    const fire = 1.3; const hl = handPos(champ, 'L'), hr = handPos(champ, 'R');
+    fxChampL(t, hl, fire, .55, 1.6); fxChampR(t, hr, fire, .55, 1.6); fistGlow.forEach((m, i) => { m.visible = true; m.position.copy(i ? hr : hl); m.scale.setScalar(.5 * fire); }); fireLight.position.copy(hr); fireLight.intensity = 24 * fire;
+    setCam(l < 2.8 ? { p: [CX - 1.2, 2.0, z + 8.5], l: [CX, 5.6, z], fov: 56, roll: -2 } : { p: [-.2, 4.2, 14.5], l: [.3, 4.2, 0], fov: 56, roll: 0 });
+    ex = .95;
+  } else if (name === 'stun') {
+    champ.root.visible = true; champ.root.scale.setScalar(CS); heroText = 'LEVEL 999';
+    const tr = Math.sin(t * 61) * .06;
+    pose(champ, { ...POSES.stand(t, 2), x: CX + .6 * smooth(0, 4.4, l) + tr, z: 0, yaw: CYAW, armL: [60, 30, 120], armR: [60, 30, 120], lean: -8, sq: .97, head: [-4, 6 * Math.sin(t * 40), 0], face: 'scared' });
+    pose(hero, { ...POSES.stand(t), x: HX + .5 * smooth(0, 4.4, l), z: 0, yaw: HYAW, armL: [14, 34, 100], armR: [14, 34, 100], lean: 4, face: 'smug', head: [6, 0, 0] });
+    champ.root.updateMatrixWorld(true); const hp = champ.head.localToWorld(new THREE.Vector3(.75, .3, .3));
+    sweatFx(t * .7, hp, 1, .4, -2.2);
+    hero.root.updateMatrixWorld(true); const hc = hero.trunk.localToWorld(new THREE.Vector3(0, .2, 0));
+    aura(t, hc.clone().add(new THREE.Vector3(0, -1.6, 0)), 1, 2.4, 5.2); gGlow.position.set(hero.root.position.x, .05, 0); gGlow.scale.setScalar(9); gGlow.material.opacity = .55; heroLight.position.set(hc.x, hc.y + 1, hc.z + 1.5); heroLight.intensity = 18;
+    setCam(l < 2.2 ? { p: [CX - 2.2, 5.6, 6.2], l: [CX, 6.6, 0], fov: 50, roll: Math.sin(t * 50) * .4 } : { p: [HX + 2.6, 1.3, 6.4], l: [HX, 5.2, 0], fov: 58, roll: 3 });
+    ex = .05;
+  } else if (name === 'crown') {
+    heroText = 'LEVEL 999';
+    champPieces.root.visible = true; popPieces(champPieces, 4 + l, [CX + 1.5, -.2, -5], 0);
+    const hx = HX + 1.6, k = clamp(l / 1.1), landed = l >= 1.1;
+    const q = landed ? mix({ ...POSES.land(), sq: .85, face: 'shock' }, { ...POSES.cheer(t), face: 'happy' }, smooth(1.3, 1.7, l)) : { ...POSES.stand(t), armL: [60, 20, 60], armR: [60, 20, 60], head: [-30, 0, 0], face: 'shock' };
+    pose(hero, { ...q, x: hx, z: 0, yaw: lerp(HYAW, 0, smooth(0, 1, l)), y: landed && l > 1.7 ? Math.abs(Math.sin((l - 1.7) * 6.5)) * .45 : 0 });
+    placeCrownOnHero(true, k, new THREE.Vector3(CX + .6, .8, .4));
+    const OFF = [[-4.4, 2.5], [4.6, 2.2], [-3.2, -2.6], [3.6, -2.4]];
+    FIGHTERS.forEach((g, j) => { if (l < .9) return; g.K.root.visible = true; const x = hx + OFF[j][0], z = OFF[j][1]; pose(g.K, { ...POSES.cheer(t, j), x, z, y: Math.abs(Math.sin(t * 7 + j)) * .4, yaw: faceTo(x, z, hx, 0), face: 'happy' }); });
+    hero.root.updateMatrixWorld(true); const hc = hero.trunk.localToWorld(new THREE.Vector3(0, .2, 0)); aura(t, hc.clone().add(new THREE.Vector3(0, -1.6, 0)), .7, 2.4, 5.2);
+    if (landed) auraBurst(t * 1.6, hc, Math.max(0, 1.6 * (1 - (l - 1.1) / .6)), 2.2, 4);
+    setCam({ p: [hx + lerp(1.5, .4, l / 4.8), lerp(4.4, 4.8, l / 4.8), lerp(13, 11, l / 4.8)], l: [hx, lerp(5.6, 4.6, smooth(0, 1.4, l)), 0], fov: 56, roll: 0 });
+    ex = l > 1.1 ? 1 : .6;
+  }
+  crowdAt(t, ex);
+  stage.render();
+  hudCommon(t, heroText, true, name !== 'laugh' && name !== 'crown');
+  if (name === 'laugh') FIGHTERS.forEach((g, j) => { g.K.root.updateMatrixWorld(true); const p = g.K.head.localToWorld(new THREE.Vector3(0, 1.9, 0)), [x, y] = onScreen(camera, p.x, p.y, p.z); jaja[j](t, clamp(x, 160, 920), clamp(y, 380, 1200)); });
+  else jaja.forEach((f) => f(-99, 0, 0));
+}
+function renderAt(t) {
+  const s = segAt(t), l = t - s.at;
+  if ('old' in s) { jaja.forEach((f) => f(-99, 0, 0)); sweatFx(t, V0, 0); renderOld(s.old + l, t); } else renderNew(s.name, l, t);
+}
+
 window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
 window.renderAt = renderAt;
 renderAt(window.__hfThreeTime || 0);

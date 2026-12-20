@@ -3,7 +3,7 @@
  "out": "../videos/2026-12-20-salto.mp4",
  "voice": "em_alex",
  "speed": 1.12,
- "duration": 25.4,
+ "duration": 47.0,
  "scenes": {
   "s1": 0,
   "s2": 3.6,
@@ -20,13 +20,18 @@
   16.6
  ],
  "keywords": [
+  "alto",
+  "burlaban",
+  "campeón",
+  "coméntalo",
+  "días",
+  "encima",
+  "entrené",
   "inútil",
   "saltar",
-  "terremoto",
   "salté",
-  "alto",
-  "encima",
-  "coméntalo"
+  "terremoto",
+  "torneo"
  ],
  "vo": [
   {
@@ -38,23 +43,43 @@
    "text": "Solo podía... saltar."
   },
   {
-   "t": 6.55,
-   "text": "Entonces el campeón usó su terremoto..."
+   "t": 6.6,
+   "text": "Todos se burlaban de mí."
   },
   {
-   "t": 10.3,
+   "t": 10.6,
+   "text": "Así que entrené... todos los días."
+  },
+  {
+   "t": 15.4,
+   "text": "Hasta que me tocó... contra el campeón."
+  },
+  {
+   "t": 19.35,
+   "text": "Usó su terremoto..."
+  },
+  {
+   "t": 23.1,
    "text": "...y yo salté."
   },
   {
-   "t": 13.8,
+   "t": 26.6,
    "text": "Cada vez más y más alto."
   },
   {
-   "t": 18.1,
+   "t": 31.0,
+   "text": "El campeón ya no podía más."
+  },
+  {
+   "t": 34.9,
    "text": "Hasta que caí... justo encima de él."
   },
   {
-   "t": 21.9,
+   "t": 38.6,
+   "text": "El poder más inútil... ganó el torneo."
+  },
+  {
+   "t": 43.4,
    "text": "¿Y tú? ¿Qué poder inútil tendrías? ¡Coméntalo!"
   }
  ],
@@ -272,6 +297,157 @@
    0.25,
    1.8,
    1.0
+  ]
+ ],
+ "edl": [
+  {
+   "at": 0,
+   "len": 3.6,
+   "old": 0
+  },
+  {
+   "at": 3.6,
+   "len": 2.8,
+   "old": 3.6
+  },
+  {
+   "at": 6.4,
+   "len": 4,
+   "name": "laugh"
+  },
+  {
+   "at": 10.4,
+   "len": 4.8,
+   "name": "train"
+  },
+  {
+   "at": 15.2,
+   "len": 4,
+   "name": "enter"
+  },
+  {
+   "at": 19.2,
+   "len": 3.6,
+   "old": 6.4
+  },
+  {
+   "at": 22.8,
+   "len": 3.6,
+   "old": 10.0
+  },
+  {
+   "at": 26.4,
+   "len": 4.4,
+   "old": 13.6
+  },
+  {
+   "at": 30.8,
+   "len": 4,
+   "name": "tired"
+  },
+  {
+   "at": 34.8,
+   "len": 3.6,
+   "old": 18.0
+  },
+  {
+   "at": 38.4,
+   "len": 4.8,
+   "name": "win"
+  },
+  {
+   "at": 43.2,
+   "len": 3.8,
+   "old": 21.6
+  }
+ ],
+ "sfx_new": [
+  [
+   10.7,
+   "whoosh",
+   0.2,
+   0.35
+  ],
+  [
+   10.5,
+   "boing",
+   0.3,
+   0.6
+  ],
+  [
+   11.3,
+   "boing",
+   0.3,
+   0.85
+  ],
+  [
+   12.1,
+   "boing",
+   0.3,
+   1.1
+  ],
+  [
+   12.9,
+   "boing",
+   0.3,
+   1.35
+  ],
+  [
+   13.700000000000001,
+   "boing",
+   0.3,
+   1.6
+  ],
+  [
+   14.5,
+   "boing",
+   0.3,
+   1.85
+  ],
+  [
+   15.2,
+   "crowd",
+   0.3,
+   3.6,
+   1.2
+  ],
+  [
+   15.85,
+   "whoosh",
+   0.2,
+   0.35
+  ],
+  [
+   31.15,
+   "whoosh",
+   0.2,
+   0.35
+  ],
+  [
+   38.4,
+   "crowd",
+   0.3,
+   3.8,
+   1.2
+  ],
+  [
+   39.0,
+   "chime",
+   0.4,
+   660,
+   [
+    0,
+    4,
+    7,
+    12,
+    16
+   ]
+  ],
+  [
+   39.35,
+   "whoosh",
+   0.2,
+   0.35
   ]
  ]
 }
